@@ -248,6 +248,7 @@ if __name__ == "__main__":
     
     try:
         conexao = banco.conectar()
+        banco.executar(conexao, "SET FOREIGN_KEY_CHECKS = 0;")
     except Exception as e:
         print(f"[-] Falha critica de banco de dados: {e}")
         sys.exit(1)
@@ -258,5 +259,6 @@ if __name__ == "__main__":
     transformar_passagem(conexao)
     transformar_trecho(conexao)
     
+    banco.executar(conexao, "SET FOREIGN_KEY_CHECKS = 1;")
     conexao.close()
     print("=== FASE 2 CONCLUIDA ===")
