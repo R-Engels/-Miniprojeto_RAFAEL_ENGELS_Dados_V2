@@ -33,14 +33,16 @@ def executar(conexao, sql):
     cursor.close()
 
 
-def inserir_em_lote(conexao, sql_insert, linhas):
+def inserir_em_lote(conexao, sql_insert, linhas, tamanho_lote=10000):
     """
-    Insere varias linhas de uma vez (mais rapido que uma a uma).
+    Insere varias linhas de uma vez dividindo em lotes.
     'linhas' e uma lista de tuplas; 'sql_insert' usa %s nos valores.
     """
     if not linhas:
         return
     cursor = conexao.cursor()
-    cursor.executemany(sql_insert, linhas)
-    conexao.commit()
+    for i in range(0, len(linhas), tamanho_lote):
+        lote = linhas[i:i + tamanho_lote]
+        cursor.executemany(sql_insert, lote)
+        conexao.commit()
     cursor.close()
