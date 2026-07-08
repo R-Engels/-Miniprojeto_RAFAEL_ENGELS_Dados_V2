@@ -1,73 +1,151 @@
 # Análise de Viagens a Serviço (Governo Federal)
-**Autor:** Rafael Engels  
-**Projeto Avaliativo** - Módulo 1 (Análise de Dados com Python)
+**Autor:** Rafael Engels
+**Projeto Avaliativo** — Módulo 1 · Análise de Dados com Python [T2]
 
 ---
 
 ## 📌 1. Sobre o Projeto
-Este projeto implementa um pipeline de dados ponta a ponta que extrai, limpa, transforma e analisa dados de Viagens a Serviço do Portal da Transparência do Governo Federal. O projeto aborda a construção de um pipeline ETL seguindo a **Arquitetura Medallion** utilizando Python e MySQL.
 
-### O problema que resolve:
-O Portal da Transparência fornece dados valiosos sobre gastos públicos, porém, os dados são brutos, frequentemente inconsistentes e fragmentados em múltiplos arquivos CSV pesados. Este projeto cria um fluxo de dados resiliente e idempotente que estrutura a informação em camadas prontas para geração de insights e tomada de decisões gerenciais, garantindo a governança, integridade e clareza das informações.
+Este projeto implementa um **pipeline de dados ETL ponta a ponta** que extrai, limpa, transforma e analisa dados públicos de **Viagens a Serviço do Portal da Transparência do Governo Federal**, cobrindo os 6 primeiros meses de 2025.
+
+### O problema que resolve
+O Portal da Transparência disponibiliza dados valiosos sobre gastos públicos em viagens, porém eles chegam **brutos, desorganizados e fragmentados** em múltiplos CSVs pesados (encoding Latin-1, casas decimais com vírgula, datas em formato DD/MM/AAAA). Este projeto cria um fluxo de dados **resiliente, idempotente e auditável** que transforma essa massa de dados em informação confiável para tomada de decisão gerencial.
 
 ---
 
 ## ⚙️ 2. Arquitetura Medallion e Tecnologias
-O fluxo de dados foi construído baseando-se em três camadas incrementais de confiabilidade de dados:
 
-1. **Camada Raw**: Ingestão do dado "como ele é" vindo dos CSVs. Tabelas no MySQL com 100% de tipos textuais (VARCHAR). Sem perdas.
-2. **Camada Silver**: Dados purificados, padronizados, com integridade referencial validada (PK, FK), tipagem forte (DATE e DECIMAL) e regras de negócios aplicadas via Constraints. Além disso, foram incluídas colunas calculadas de métricas centrais (`valor_total` e `duracao_dias`).
-3. **Camada Gold**: Representa os modelos prontos para consumo por áreas de negócio. Agrega os dados em formato de `View` no MySQL e explora resultados analíticos em um *Jupyter Notebook*.
+O pipeline segue a **Arquitetura Medallion** com 3 camadas incrementais de confiabilidade:
+
+| Camada | Descrição | Tabelas |
+|--------|-----------|---------|
+| **Raw** | Cópia fiel dos CSVs — 100% VARCHAR, sem constraints, sem perda | `raw_viagem`, `raw_pagamento`, `raw_passagem`, `raw_trecho` |
+| **Silver** | Dados limpos e tipados (DECIMAL, DATE), com PK, FK e constraints de qualidade | `silver_viagem`, `silver_pagamento`, `silver_passagem`, `silver_trecho` |
+| **Gold** | Métricas de negócio, agregações e gráficos para tomada de decisão | `gold_resumo_orgao`, `vw_gold_resumo_orgao` (View) |
 
 ### Tecnologias Utilizadas
-- **Linguagem Principal:** Python 3 (pandas, gdown)
-- **Banco de Dados:** MySQL (mysql-connector-python)
-- **Análise Visual:** Jupyter Notebook, Seaborn, Matplotlib
-- **Versionamento de Código:** Git e GitHub
+- **Python 3** — pandas, gdown, mysql-connector-python
+- **MySQL** — modelagem relacional com PK, FK e constraints (NOT NULL, CHECK, UNIQUE)
+- **Jupyter Notebook** — Seaborn e Matplotlib para visualizações
+- **Git & GitHub** — versionamento com branches por funcionalidade e commits padronizados (Conventional Commits)
 
 ---
 
 ## 🚀 3. Como Executar
 
 ### Pré-requisitos
-- Python instalado na sua máquina
-- MySQL (ou servidor equivalente como MariaDB) ativo localmente na porta 3306
+- Python 3.x instalado
+- MySQL ativo localmente na porta 3306
 
 ### Passo a Passo
-1. **Clone o repositório:**
+
+**1. Clone o repositório:**
 ```bash
 git clone https://github.com/R-Engels/-Miniprojeto_RAFAEL_ENGELS_Dados_V2.git
 cd -Miniprojeto_RAFAEL_ENGELS_Dados_V2
 ```
 
-2. **Configure o banco de dados:**
-- Copie o arquivo `*.env.example*` para `*.env*` (este arquivo é ignorado pelo `.gitignore`).
-- Edite o `*.env*` preenchendo sua senha de acesso ao MySQL no campo `MYSQL_PASSWORD` e o database desejado (`transparencia` por padrão).
+**2. Configure as credenciais:**
+```bash
+cp .env.example .env
+# Edite o .env com sua senha do MySQL
+```
 
-3. **Instale as dependências do Python:**
+**3. Instale as dependências:**
 ```bash
 pip install -r requirements.txt
 ```
 
-4. **Execute as fases na seguinte ordem:**
+**4. Execute as fases em ordem:**
 
-* **Fase 0 (Preparação do Banco):** Abra o seu MySQL (Workbench ou linha de comando) e execute o script `0_criar_banco.sql`. Isso vai criar o banco e as 8 tabelas necessárias (4 para RAW, 4 para SILVER) de forma robusta e com constraints de qualidade.
-* **Fase 1 (Download e Extrato para Camada RAW):** Execute `python 1_extrair.py`. Este arquivo irá buscar remotamente os arquivos no formato `.zip`, extrair as bases e injetar cerca de centenas de milhares de linhas no banco, com blocos menores para poupar memória RAM (chunking).
-* **Fase 2 (Limpeza e tipagem para Camada SILVER):** Execute `python 2_transformar.py`. Este passo cruza chaves estrangeiras, remove valores ilegais, transforma strings para `DECIMAL` ou `DATE` e computa o `valor_total`.
-* **Fase 3 (Análise GOLD):** Abra o arquivo `3_analise.ipynb` no Jupyter Notebook (`jupyter notebook 3_analise.ipynb`) e execute suas células. 
+| Fase | Arquivo | Como executar | O que faz |
+|------|---------|---------------|-----------|
+| 0 | `0_criar_banco.sql` | MySQL Workbench / linha de comando | Cria o banco e as 8 tabelas (4 Raw + 4 Silver) com PK, FK e constraints |
+| 1 | `1_extrair.py` | `python 1_extrair.py` | Baixa o `.zip` do Google Drive, lê os 4 CSVs em blocos e carrega nas tabelas Raw (idempotente via TRUNCATE) |
+| 2 | `2_transformar.py` | `python 2_transformar.py` | Converte tipos (texto → DECIMAL e DATE), calcula `valor_total` e `duracao_dias`, respeita integridade referencial |
+| 3 | `3_analise.ipynb` | `jupyter notebook 3_analise.ipynb` | Responde 7 perguntas de negócio com SQL + gráficos e cria a camada Gold agregada |
+
+> **Obs.:** A pasta `data/` é criada automaticamente pelo `1_extrair.py` — não é necessário criá-la manualmente.
 
 ---
 
-## 📊 4. Conclusões e Insights
-A exploração da camada Gold levanta respostas gerenciais importantes para monitoramento e auditoria:
-- **Órgãos que mais gastam:** Com os relatórios consolidados, pudemos visualizar facilmente qual Ministério está puxando o maior gasto público e validar contra orçamentos esperados.
-- **Eficiência de Processamento:** Notou-se que a conversão estrutural realizada na camada Silver removeu perdas gigantescas de tempo que seriam gastas formatando planilhas Excel manualmente para relatórios.
-- **Anomalias de Diárias:** Aplicando constraints na camada Silver, barramos o recebimento de taxas negativas, purificando nossa visão macro.
+## 📊 4. Perguntas de Negócio e Insights Reais
+
+As análises abaixo foram extraídas diretamente da base de **341.860 viagens** registradas no 1º semestre de 2025, com gasto total de **R$ 1.188.144.731,13**.
+
+### 1 — Os 5 órgãos com maior custo total?
+
+| Órgão | Custo Total |
+|-------|------------|
+| Ministério da Justiça e Segurança Pública | R$ 486.933.121,65 |
+| Ministério da Defesa | R$ 156.070.304,49 |
+| Ministério da Educação | R$ 111.291.349,34 |
+| Ministério do Meio Ambiente e Mudança do Clima | R$ 49.697.710,16 |
+| Ministério da Previdência Social | R$ 40.417.309,06 |
+
+> 💡 **Insight:** Apenas o Ministério da Justiça e Segurança Pública concentrou **41%** de todo o gasto federal com viagens no período — fortemente impulsionado pelas operações da Polícia Federal.
+
+### 2 — Os 3 destinos com maior custo médio por viagem?
+
+| Destino | Custo Médio |
+|---------|------------|
+| Tejupá / São Paulo | R$ 115.175,00 |
+| Chavantes / São Paulo | R$ 114.557,01 |
+| Teolândia / Bahia | R$ 109.322,50 |
+
+> 💡 **Insight:** Cidades do interior de SP e BA apresentam custo médio elevado, sugerindo viagens longas ou de grande porte operacional.
+
+### 3 — A viagem de maior duração e seu custo total?
+
+- **Destino:** Mogi Mirim / SP
+- **Duração:** 383 dias
+- **Custo:** R$ 0,00 (viagem registrada sem custo financeiro — possível cessão ou custeio por outro órgão)
+
+### 4 — Qual o tipo de pagamento com maior valor médio?
+
+| Tipo | Valor Médio |
+|------|------------|
+| Diárias | R$ 2.078,28 |
+| Passagem | R$ 1.878,34 |
+| Serviço correlato: seguro | R$ 447,51 |
+
+### 5 — Qual o meio de transporte mais usado nos trechos?
+
+| Meio de Transporte | Trechos |
+|--------------------|---------|
+| Veículo Oficial | 386.424 |
+| Aéreo | 232.666 |
+| Rodoviário | 64.970 |
+
+> 💡 **Insight:** O veículo oficial domina os deslocamentos, representando mais da metade de todos os trechos registrados.
+
+### 6 — Qual UF de destino aparece em mais trechos?
+
+| UF | Trechos |
+|----|---------|
+| São Paulo | 82.722 |
+| Distrito Federal | 79.962 |
+| Minas Gerais | 50.965 |
+| Rio de Janeiro | 44.197 |
+| Paraná | 42.603 |
+
+> 💡 **Insight:** SP e DF concentram o maior fluxo de servidores em deslocamento, refletindo a densidade econômica e administrativa dessas localidades.
+
+### 7 — Qual órgão pagou mais no total?
+
+| Órgão Pagador | Total Pago |
+|---------------|-----------|
+| Fundo Nacional de Segurança Pública | R$ 278.481.047,89 |
+| Sigiloso | R$ 200.484.801,68 |
+| Comando da Aeronáutica | R$ 81.769.144,77 |
+
+> 💡 **Insight:** A segunda posição "Sigiloso" evidencia que uma parcela significativa dos gastos é de natureza confidencial, possivelmente ligada a operações de inteligência ou defesa nacional.
 
 ---
 
 ## 🔮 5. Possíveis Melhorias
-Para levar este projeto ao status de "Production-Ready" para Big Data, recomendações futuras seriam:
-- Implementar **Apache Airflow** (ou outro orquestrador) para agendamento diário desta ingestão.
-- Substituir a extração Pandas local por ferramentas de processamento distribuído (ex. **PySpark**) se a base saltar de centenas de MBs para Gigabytes.
-- Construção de **Dashboards no Power BI / Metabase** conectados na View final, invés de apenas focar as explorações num Jupyter Notebook, democratizando acesso para equipes não técnicas.
+
+- **Orquestração:** Implementar **Apache Airflow** para agendamento diário da ingestão automatizada.
+- **Escalabilidade:** Substituir o processamento Pandas por **PySpark** para bases acima de dezenas de GBs.
+- **Visualização:** Construir **dashboards no Power BI ou Metabase** conectados diretamente à View `vw_gold_resumo_orgao`, democratizando o acesso para equipes não-técnicas.
+- **Qualidade de Dados:** Adicionar camada de **Data Quality** com Great Expectations para validação automática entre fases.
