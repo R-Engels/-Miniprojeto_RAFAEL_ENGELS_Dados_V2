@@ -7,20 +7,26 @@ Script Orquestrador para acionar todas as etapas do Pipeline de Dados.
 import subprocess
 import sys
 import time
+import os
+
+PASTA_RAIZ = os.path.dirname(os.path.abspath(__file__))
 
 def rodar_script(nome_script):
-    """Executa um script python usando subprocess."""
+    """Executa um script python usando subprocess garantindo o diretorio correto."""
     print(f"\n{'='*50}")
     print(f"🚀 INICIANDO: {nome_script}")
     print(f"{'='*50}")
     
     inicio = time.time()
+    caminho_script = os.path.join(PASTA_RAIZ, nome_script)
     try:
         # Usa o mesmo executavel python que chamou este orquestrador
+        # cwd=PASTA_RAIZ garante que o script sera executado dentro da pasta do projeto
         resultado = subprocess.run(
-            [sys.executable, nome_script],
+            [sys.executable, caminho_script],
             check=True,
-            text=True
+            text=True,
+            cwd=PASTA_RAIZ
         )
         duracao = time.time() - inicio
         print(f"\n✅ SUCESSO: {nome_script} concluído em {duracao:.2f} segundos.")
