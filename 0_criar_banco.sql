@@ -112,12 +112,14 @@ CREATE TABLE silver_viagem (
     data_fim DATE,
     destinos VARCHAR(4000),
     motivo VARCHAR(4000),
-    valor_diarias DECIMAL(10,2) CHECK (valor_diarias >= 0),
+    valor_diarias DECIMAL(10,2),
     valor_passagens DECIMAL(10,2),
     valor_devolucao DECIMAL(10,2),
     valor_outros_gastos DECIMAL(10,2),
     valor_total DECIMAL(12,2),
-    duracao_dias INT
+    duracao_dias INT,
+    CONSTRAINT chk_nome_orgao_superior CHECK (nome_orgao_superior IS NOT NULL AND nome_orgao_superior != ''),
+    CONSTRAINT chk_valor_diarias CHECK (valor_diarias >= 0)
 );
 
 CREATE TABLE silver_pagamento (
